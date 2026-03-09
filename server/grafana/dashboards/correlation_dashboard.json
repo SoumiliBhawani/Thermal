@@ -1,0 +1,57 @@
+{
+  "title": "Thermal vs Bluetooth Failure Correlation",
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "browser",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Device Temperature Over Time",
+      "datasource": "ThermalCorrelationDB",
+      "targets": [
+        {
+          "rawSql": "SELECT timestamp AS time, temperature FROM metrics ORDER BY timestamp;",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Thermal Throttling Indicator",
+      "datasource": "ThermalCorrelationDB",
+      "targets": [
+        {
+          "rawSql": "SELECT timestamp AS time, CASE WHEN thermal_state IN ('SEVERE','CRITICAL') THEN 1 ELSE 0 END AS throttling_active FROM metrics ORDER BY timestamp;",
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Bluetooth Test Runs",
+      "datasource": "ThermalCorrelationDB",
+      "targets": [
+        {
+          "rawSql": "SELECT run_id, result, thermal_during_test, start_ts FROM bt_runs ORDER BY start_ts DESC;",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Failure Rate Comparison",
+      "datasource": "ThermalCorrelationDB",
+      "targets": [
+        {
+          "rawSql": "SELECT thermal_during_test, COUNT(*) FILTER (WHERE result='FAIL') AS failures, COUNT(*) AS total, ROUND((COUNT(*) FILTER (WHERE result='FAIL') * 100.0 / COUNT(*)),2) AS failure_rate FROM bt_runs GROUP BY thermal_during_test;",
+          "format": "table"
+        }
+      ]
+    }
+  ]
+}

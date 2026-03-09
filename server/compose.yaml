@@ -1,0 +1,36 @@
+version: "3.8"
+
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: thermal_postgres
+    environment:
+      POSTGRES_DB: thermal_db
+      POSTGRES_USER: thermal_user
+      POSTGRES_PASSWORD: thermal_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  api:
+    build: .
+    container_name: thermal_api
+    ports:
+      - "8100:8000"
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+
+  grafana:
+    image: grafana/grafana-oss:11.1.0
+    container_name: thermal_grafana
+    ports:
+      - "3200:3000"
+    volumes:
+      - ../grafana/provisioning:/etc/grafana/provisioning
+      - ../grafana/dashboards:/var/lib/grafana/dashboards
+    depends_on:
+      - postgres
